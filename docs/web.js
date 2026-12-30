@@ -12,7 +12,7 @@ function listState(k){
 async function fetchSource(url,init={},timeout=11000){
  for(let i=0;i<2;i++){
   try {
-   let resp=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',...init,signal:AbortSignal.timeout(timeout)})
+   let resp=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',...init,signal:AbortSignal.timeout(timeout)})
    if(!resp.ok){if(resp.status<500)break;throw Error('源暂不可用')}
    return await resp.json()
   }catch(e){if(i)throw e}

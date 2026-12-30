@@ -27,7 +27,7 @@ const link=(url,text)=>url.startsWith('https://')?'<a rel="noopener noreferrer" 
 const field=$('#form').elements, form=$('#form'), storeKey='tradeguard-saved-v1'
 const gleifSite='https://search.gleif.org/', csSite='https://www.trade.gov/consolidated-screening-list', unSite='https://main.un.org/securitycouncil/en/content/un-sc-consolidated-list', usSite='https://www.usaspending.gov/', tradeSite='https://www.importyeti.com/'
 const labels={un:'联合国安理会综合名单',csl:'美国商务部综合筛查名单'}
-let current=null, countries={},busy=false,info={},timer,prior=null
+let current=null, countries={},busy=false,info={},timer
 const base=[
  ['building','企业注册与身份','比对企业法定名称、注册地、注册号及存续状态','查询全球法人识别编码基金会（GLEIF）登记数据。并非每家企业都有 LEI，未找到时需查注册地官方登记簿。'],
  ['shield','制裁与限制名单','筛查联合国及美国商务部公开名单','使用本地名单比对供应商和收款方名称、别名及部分去后缀名称。同名须结合地址、编号和持股关系人工核实。'],
@@ -38,7 +38,7 @@ const regSites={GB:['https://find-and-update.company-information.service.gov.uk/
 function toast(s){clearTimeout(timer);$('#toast').textContent=s;$('#toast').hidden=false;timer=setTimeout(()=>$('#toast').hidden=true,4000)}
 function modal(title,body){$('#dtitle').textContent=title;$('#dbody').innerHTML=body;$('#dialog').showModal()}
 $('#close').onclick=()=>$('#dialog').close()
-const privacy='<p>开启联网时，企业全称及注册地用于 GLEIF 查询，美国 USAspending 仅收到企业全称。其余输入在本机处理，不需要银行账号。关闭联网后，只运行本地名单和表单比对。</p><p>报告默认不保存。手动保存后，所有表单内容及查询结果以明文存放在当前浏览器，请避免使用公用电脑。外部链接在新窗口打开。</p>'
+const privacy='<p>开启联网时，企业全称及注册地用于 GLEIF 查询，美国 USAspending 仅收到企业全称。核验记录页会按五个公开的 LEI 联网读取登记资料。其余输入在本机处理，不需要银行账号。关闭联网后，只运行本地名单和表单比对。</p><p>报告默认不保存。手动保存后，所有表单内容及查询结果以明文存放在当前浏览器，请避免使用公用电脑。外部链接在新窗口打开。</p>'
 $('#privacy').onclick=()=>modal('查询与隐私',privacy)
 $('#help').onclick=()=>modal('使用指南','<strong>1　用合同原文查询</strong><p>首选完整法定名称，补充注册地和当地注册号。若查不到，尝试企业登记所用语言和曾用名，并查看当地官方记录。</p><strong>2　独立核实履约与收款</strong><p>确认合同、发票及收款主体。通过官方总机核实账户，向两家独立买家确认交付、退款和纠纷。请勿只使用卖家提供的号码。</p><strong>3　理解评估结果</strong><p>名单候选、主体异常、个人代收、突然换户或未决纠纷触发暂停。高额预付、资料不符等触发加强核验。身份、名单、付款及独立履约证据不完整时保留待核实结论。50% 为本工具提醒线，并非行业标准。不会给出违约概率或自动批准付款。</p>'+privacy)
 function showRows(rows){
@@ -64,7 +64,7 @@ function analyze(f,r){
  if(!match)todo.push('查阅当地企业登记簿，核实注册号、存续状态、地址与签约授权。')
  let site=regSites[f.country], local=site?link(site[0]+(site[0].endsWith('=')?encodeURIComponent(f.name):''),site[1]):link('https://opencorporates.com/','OpenCorporates 企业检索')
  let gt=g.error||(!h?(same.length?'多条同名记录，需核对注册号':g.total?'仅找到近似名称，需核实登记主体':'未检索到同名 LEI，需查当地登记簿'):inactive?'同名主体状态为 INACTIVE':mismatch?'同名企业的注册号与输入不一致':match?'名称、注册地、注册号匹配，主体处于活跃状态':'找到同名记录，注册信息或 LEI 状态仍需确认')
- let records=(g.records||[]).map(x=>'<article><b>'+esc(x.name)+'</b> · '+(x.exact?'同名或别名':'近似名称')+'<p>'+esc([countries[x.country]||x.country,x.area,x.city].filter(Boolean).join(' / '))+'　注册号 '+esc(x.number||'未公开')+'</p>主体 '+esc(x.status)+'　LEI '+esc(x.leiStatus)+'　更新 '+esc(x.updated)+'<br>'+(x.lei?link('https://search.gleif.org/#/record/'+encodeURIComponent(x.lei),x.lei):'演示登记 · 虚构数据')+'</article>').join('')
+ let records=(g.records||[]).map(x=>'<article><b>'+esc(x.name)+'</b> · '+(x.exact?'同名或别名':'近似名称')+'<p>'+esc([countries[x.country]||x.country,x.area,x.city].filter(Boolean).join(' / '))+'　注册号 '+esc(x.number||'未公开')+'</p>主体 '+esc(x.status)+'　LEI '+esc(x.leiStatus)+'　更新 '+esc(x.updated)+'<br>'+(x.lei?link('https://search.gleif.org/#/record/'+encodeURIComponent(x.lei),x.lei):'未返回 LEI')+'</article>').join('')
  rows.push([inactive?'暂停':match?'已匹配':mismatch?'不一致':'待核实',inactive?'bad':match?'good':'warn',gt,records+'<p>'+esc(g.date?'GLEIF 数据日期 '+g.date+' · 最多取前 30 条，比对后展示 6 条。':'')+'缺少 LEI 不代表企业不存在。注册号须与相同登记机关的编号比对。</p>'+local+link(gleifSite,'GLEIF 查询')])
  let stale=r.lists.some(x=>x.stale), hits=r.lists.reduce((s,l)=>s+l.total,0)
  if(hits){stop.push('限制名单出现同名或近似记录');todo.push('暂停付款，核对名单条目、主体地址和实际控制人，交由合规人员判断。')}
@@ -76,7 +76,7 @@ function analyze(f,r){
  if(a.error&&f.online)missing.push('公开合同查询')
  if(!proof){missing.push('独立履约证据');todo.push('要求提供近期提单、验收资料，独立联系至少两位买家核实交付与退款情况。')}
  let deals=(a.records||[]).map(x=>'<article>'+link(x.url,x.id)+' '+esc(x.name)+'<p>'+esc(x.start+' · '+x.agency)+' '+(x.amount==null?'':esc(Number(x.amount).toLocaleString('en-US',{style:'currency',currency:'USD'})))+'</p></article>').join('')
- let trades=a.error|| (a.total?'检索到 '+a.total+' 份同名美国联邦合同':'所查美国联邦合同中未见同名记录')
+ let trades=a.error|| (a.total?'本次结果中有 '+a.total+' 份同名美国联邦合同':'本次返回的美国联邦合同中未见同名记录')
  rows.push([f.dispute?'有纠纷':proof?'已补充':a.total?'有线索':'待补证',f.dispute?'bad':proof||a.total?'blue':'warn',f.dispute?'已填报未解决的交付或退款纠纷':trades+'，'+(proof?'有自填履约证据':'履约信誉待核实'),'<p>自填验收订单 '+esc(f.orders||'未填')+' · 独立回访买家 '+esc(f.refs||'未填')+'</p>'+(f.note?'<p>备注　'+esc(f.note)+'</p>':'')+deals+'<p>'+esc(a.start?'从 '+a.start+' 至查询日，检索最新 25 条结果，展示最多 5 条同名记录。':'')+'公开合同仅为同名交易线索，不能证明是同一企业或已按期交货。可用 ImportYeti 人工查询美国海运提单。</p>'+link(usSite,'美国联邦采购')+link(tradeSite,'ImportYeti 海运记录')])
  let w=domain(f.web),e=domain(f.email.split('@')[1]||''),free=['gmail.com','hotmail.com','outlook.com','yahoo.com','qq.com','163.com','126.com','icloud.com','proton.me','foxmail.com'].includes(e)
  let aligns=w&&e&&(e===w||e.endsWith('.'+w))&&!free
@@ -109,30 +109,24 @@ function getForm(){
  return f
 }
 function fill(f){form.reset();form.querySelectorAll('[name]').forEach(t=>{if(t.name in f){if(t.type==='checkbox')t.checked=f[t.name];else t.value=f[t.name]}});$('#extras').open=!!(f.note||f.refs||f.orders||f.changed||f.dispute||f.callback)}
-const startBtn=$('#start'), example=$('#example')
+const startBtn=$('#start'), directoryBtn=$('#directory')
 function render(report){
- let {f,r,demo}=report
+ let {f,r}=report
  current=report
  let v=analyze(f,r)
+ const sources=f.online?['GLEIF '+(r.gleif.error?'查询失败':'已返回'),'USAspending '+(r.awards.error?'查询失败':'已返回')].join(' · '):'仅本地核验'
  $('#hero').className='done'
- $('#hero').innerHTML='<div class="between"><div class="eyebrow">'+icon('doc')+(demo?'示例报告 · 虚构数据':report.saved?'历史报告 · 非实时':'本次核验报告')+'</div><div class="actions">'+(demo?'<button id="backDemo">退出示例</button>':(report.saved?'':'<button id="save">'+icon('save')+'保存记录</button>')+'<button id="print">'+icon('print')+'打印 / PDF</button>')+'</div></div><h3><span class="'+v.tone+'">'+v.title+'</span> '+esc(f.name)+'</h3><p>'+esc(v.reason)+'</p><small>'+esc(countries[f.country]||'注册地未填')+' · '+(demo?'仅供演示，不代表真实查询结果':pretty(r.checked)+' · '+(f.online?'已请求联网查询':'仅本地核验'))+'</small><p class="printOnly">注册号 '+esc(f.reg||'未提供')+' · 官网 '+esc(f.web||'未提供')+' · 邮箱 '+esc(f.email||'未提供')+'</p>'
+ $('#hero').innerHTML='<div class="between"><div class="eyebrow">'+icon('doc')+(report.saved?'历史报告 · 非实时':'本次核验报告')+'</div><div class="actions">'+((report.saved?'':'<button id="save">'+icon('save')+'保存记录</button>')+'<button id="print">'+icon('print')+'打印 / PDF</button>')+'</div></div><h3><span class="'+v.tone+'">'+v.title+'</span> '+esc(f.name)+'</h3><p>'+esc(v.reason)+'</p><small>'+esc(countries[f.country]||'注册地未填')+' · '+(pretty(r.checked)+' · '+sources)+'</small><p class="printOnly">注册号 '+esc(f.reg||'未提供')+' · 官网 '+esc(f.web||'未提供')+' · 邮箱 '+esc(f.email||'未提供')+'</p>'
  showRows(v.rows)
  $('#advice').innerHTML='<div class="notice">'+icon('bulb')+'<div><strong>付款前建议</strong><ol>'+v.todo.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol>核验仅作辅助判断，不能保证对方履约或替代合规审查。</div></div>'
- if(demo){$('#backDemo').onclick=exitDemo;example.innerHTML=icon('x')+'退出示例';$('#fields').disabled=true;startBtn.textContent='示例模式 · 请先退出'}
- else{
  if($('#save'))$('#save').onclick=saveReport
  $('#print').onclick=()=>window.print()
- }
  let first=v.rows.findIndex(row=>row[1]==='bad')
+ if(first<0&&f.online&&r.gleif.records?.length)first=0
  if(first>=0)$$('.row')[first].open=true
  if(innerWidth<=860)$('#results').scrollIntoView()
 }
-function exitDemo(){
- if(!prior)return
- let p=prior;prior=null;$('#fields').disabled=false;example.innerHTML=icon('doc')+'查看示例报告'+icon('arrow')
- startBtn.innerHTML=icon('search')+'开始核验';fill(p.f);p.report?render(p.report):idle()
-}
-example.onclick=()=>prior?exitDemo():loadExample(0)
+directoryBtn.onclick=()=>page('history')
 function reset(){form.reset();$('#extras').open=false;idle()}
 $('#resetForm').onclick=reset
 form.addEventListener('input',()=>{if(current)idle()})
@@ -147,17 +141,17 @@ async function request(path,data){
 }
 form.onsubmit=async e=>{
  e.preventDefault()
- if(busy||prior)return
+ if(busy)return
  let f=getForm()
  if(f.name.replace(/[^\p{L}\p{N}]/gu,'').length<2)return toast('请输入完整的企业注册名称')
  if(f.web&&(!domain(f.web).includes('.')||f.web.includes('@')||(/:\/\//.test(f.web)&&!/^https?:\/\//i.test(f.web))))return toast('请输入正确的官网域名，例如 example.com')
- busy=true;$('#fields').disabled=true;example.disabled=true;idle(true)
+ busy=true;$('#fields').disabled=true;directoryBtn.disabled=true;idle(true)
  startBtn.innerHTML=icon('refresh','spinning')+'正在核验…'
  try{
  let r=await request('/api/check',{name:f.name,reg:f.reg,payee:f.payee,country:f.country,online:f.online})
  render({f,r})
  }catch(err){idle();toast('无法完成核验，请确认本地服务已启动并检查输入。')}
- finally{busy=false;$('#fields').disabled=false;example.disabled=false;startBtn.innerHTML=icon('search')+'开始核验'}
+ finally{busy=false;$('#fields').disabled=false;directoryBtn.disabled=false;startBtn.innerHTML=icon('search')+'开始核验'}
 }
 const saved=()=>{try{return JSON.parse(localStorage.getItem(storeKey)||'[]')}catch{return []}}
 function saveReport(){
@@ -167,12 +161,12 @@ function saveReport(){
 }
 function historyPage(){
  let arr=saved()
- $('#history').innerHTML='<div class="title"><div><h1>核验记录</h1><p>本人已保存 '+arr.length+' 条 · 仅保存在当前浏览器。下方测试数据可随时查看。</p></div></div>'+(arr.length?arr.map(({f,r},i)=>{let v=analyze(f,r);return '<article class="panel sheet"><div class="ico">'+icon('doc')+'</div><div><h3>'+esc(f.name)+'</h3><p>'+esc(countries[f.country]||'注册地未填')+' · '+pretty(r.checked)+'</p></div><span class="badge '+v.tone+'">'+v.title+'</span><div class="actions"><button data-open="'+i+'">查看报告</button><button class="del" data-delete="'+i+'">删除</button></div></article>'}).join(''):'<div class="panel center"><h2>暂无已保存的核验报告</h2><p>完成一次核验后，点击报告上的“保存记录”。</p><button class="primary" id="toHome">去核验</button></div>')
- showSamples()
+ $('#history').innerHTML='<div class="title"><div><h1>核验记录</h1><p>本人已保存 '+arr.length+' 条 · 仅保存在当前浏览器。打开已保存报告可查看当时的数据。</p></div></div>'+(arr.length?arr.map(({f,r},i)=>{let v=analyze(f,r);return '<article class="panel sheet"><div class="ico">'+icon('doc')+'</div><div><h3>'+esc(f.name)+'</h3><p>'+esc(countries[f.country]||'注册地未填')+' · '+pretty(r.checked)+'</p></div><span class="badge '+v.tone+'">'+v.title+'</span><div class="actions"><button data-open="'+i+'">查看报告</button><button class="del" data-delete="'+i+'">删除</button></div></article>'}).join(''):'<div class="panel center"><h2>暂无已保存的核验报告</h2><p>完成一次核验后，点击报告上的“保存记录”。</p><button class="primary" id="toHome">去核验</button></div>')
+ showCompanies()
  if($('#toHome'))$('#toHome').onclick=()=>page('home')
  $$('[data-open]').forEach(b=>b.onclick=()=>{
  if(busy)return toast('请等待当前核验完成')
- exitDemo();let item=arr[b.dataset.open];fill(item.f);page('home');render(item)
+ let item=arr[b.dataset.open];fill(item.f);page('home');render(item)
  })
  $$('[data-delete]').forEach(b=>b.onclick=()=>{let i=+b.dataset.delete;if(confirm('确定删除本地记录“'+arr[i].f.name+'”？')){let [removed]=arr.splice(i,1);localStorage.setItem(storeKey,JSON.stringify(arr));if(current?.r.checked===removed.r.checked)idle();historyPage()}})
 }
@@ -197,7 +191,6 @@ function sourcesPage(){
  }
 }
 function page(key){
- if(key==='history'&&prior)exitDemo()
  $$('main>section').forEach(el=>el.hidden=el.id!==key)
  $$('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===key))
  if(location.hash!=='#'+key)history.replaceState(null,'','#'+key)
@@ -215,14 +208,15 @@ function route(){
 }
 window.addEventListener('hashchange',route)
 async function init(){
- idle();status();if(location.hash)route()
- countries=await request('/countries.json').catch(()=>({}));if(location.hash==='#history')historyPage()
+ idle();status()
+ countries=await request('/countries.json').catch(()=>({}))
  let codes=Object.keys(countries).sort((a,b)=>countries[a].localeCompare(countries[b],'zh-CN'))
  const names=new Intl.DisplayNames(['en'],{type:'region'})
  for(let [group,arr] of [['常用地区','US GB DE FR IT NL AU CA JP KR SG VN IN AE HK CN TW'.split(' ')],['全部国家和地区',codes]]){
   let opt=document.createElement('optgroup');opt.label=group
-  for(let code of arr)opt.append(new Option(countries[code]+' · '+code+' '+names.of(code),code))
+  for(let code of arr)opt.append(new Option((countries[code]||code)+' · '+code+' '+names.of(code),code))
   $('#country').append(opt)
  }
+ if(location.hash)route()
 }
 init()
