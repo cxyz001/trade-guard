@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>贸鉴 · 跨境供应商风险核验</title><link rel="icon" href="./logo.svg"><link rel="stylesheet" href="./style.css"><meta name="referrer" content="no-referrer"><script src="./web.js" defer></script><script src="./samples.js" defer></script><script src="./app.js" defer></script></head>
+<body><header><div class="wrap top"><div class="brand"><img src="./logo.svg" width="36" height="40" alt="">贸鉴 <span>TradeGuard</span></div>
+<nav><button class="active" data-page="home"><i data-i="scan"></i>风险核验</button><button data-page="history"><i data-i="history"></i>核验记录</button><button data-page="sources"><i data-i="layers"></i>数据来源</button></nav>
+<div class="util"><span id="health"><b></b>连接中</span><button id="help"><i data-i="help"></i>使用指南</button></div></div></header>
+<main class="wrap"><section id="home">
+<div class="title"><div><h1>跨境供应商风险核验</h1><p>付款前核实企业身份、交易记录与收款信息，识别预付款风险。</p></div><button class="outline" id="example"><i data-i="doc"></i>查看示例报告<i data-i="arrow"></i></button></div>
+<div class="grid">
+<form id="form" class="panel" autocomplete="off"><fieldset id="fields">
+<div class="between"><h2><i data-i="building"></i>供应商信息</h2><button type="button" id="resetForm"><i data-i="reset"></i>清空</button></div>
+<div class="pair">
+<label class="full">企业全称 <em>*</em><input name="name" maxlength="150" placeholder="请输入合同上的企业注册全称" required></label>
+<label>注册国家 / 地区<select name="country" id="country"><option value="">请选择</option></select></label>
+<label>企业注册号<input name="reg" maxlength="80" placeholder="当地注册编号"></label>
+<label>企业官网<input name="web" maxlength="160" placeholder="www.example.com"></label>
+<label>业务邮箱<input name="email" maxlength="150" type="email" placeholder="sales@example.com"></label>
+</div>
+<div class="divider"></div><h2><i data-i="card"></i>付款信息</h2>
+<div class="pair">
+<label class="full">收款账户户名 <button type="button" class="syncName" id="same" aria-label="同企业全称">同企业全称</button><input aria-label="收款账户户名" name="payee" maxlength="150" placeholder="填写银行账户户名，无需提供账号"></label>
+<label>账户类型<select name="account"><option value="">暂不确定</option><option value="corp">企业对公账户</option><option value="personal">个人账户</option><option value="agent">第三方代收</option><option value="escrow">受监管交易托管</option></select></label>
+<label>预付款比例<div class="pct"><input name="rate" type="number" min="0" max="100" step="0.01" placeholder="0 – 100"><span>%</span></div></label>
+</div>
+<details id="extras"><summary><i data-i="plus"></i>补充交易与履约证据<i data-i="down"></i></summary>
+<div class="pair">
+<label>已履约订单数<input type="number" min="0" max="1000000" name="orders" placeholder="己方验收记录"></label>
+<label>已核实的买家数<input type="number" min="0" max="10000" name="refs" placeholder="独立联系并确认"></label>
+<label class="full">证据备注<textarea name="note" placeholder="记录回访日期、提单或验收凭证编号等，不填敏感信息" maxlength="500"></textarea></label>
+</div>
+<label class="check"><input type="checkbox" name="callback">已通过独立获取的电话复核户名及账号</label>
+<label class="check"><input type="checkbox" name="changed">对方近期突然要求更换收款账户</label>
+<label class="check"><input type="checkbox" name="dispute">已发现未解决的交付或退款纠纷</label>
+</details>
+<div class="option"><label class="check"><input type="checkbox" name="online" checked>联网查询公开数据</label><button type="button" id="privacy" aria-label="联网查询说明"><i data-i="info"></i></button></div>
+<button type="submit" class="primary" id="start"><i data-i="search"></i>开始核验</button>
+</fieldset></form>
+<div class="right" id="results"><section id="hero" aria-live="polite"></section>
+<section class="panel checks"><div class="between"><h2>核验明细</h2><button id="expand" class="link">全部展开</button></div><div id="checks"></div></section>
+<section id="advice"></section>
+</div></div></section>
+<section id="history" hidden></section><section id="sources" hidden></section>
+<footer><i data-i="lock"></i>本机处理 · 核验记录仅在你选择保存后写入此浏览器</footer></main>
+<dialog id="dialog"><div class="between"><h2 id="dtitle"></h2><button aria-label="关闭" id="close"><i data-i="x"></i></button></div><div id="dbody"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
